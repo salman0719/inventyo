@@ -119,6 +119,11 @@ review and demo checks.
   in Vercel and the Supabase Auth Site URL and redirect allowlist must use it.
   The old origin `https://inventoryo.vercel.app` is deleted after `main` is pushed
   and the new deployment is verified.
+- Moved on 2026-12-29: the owner bought `inventyo.com` and added it to the
+  Vercel project (decision 0029). `APP_URL` in Vercel and the Supabase Auth Site
+  URL and redirect allowlist use `https://inventyo.com`; the `www` address is
+  added and redirected in Vercel. The `https://inventyo.vercel.app` alias is no
+  longer the configured origin.
 - Verified: `/` returns 200 `text/html` with the tenant shell; Supabase
   `/auth/v1/health` and `/auth/v1/settings` return 200 with the publishable key
   (email provider enabled, signups allowed); no deployment protection.

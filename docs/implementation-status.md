@@ -70,9 +70,9 @@ The app is **inventyo** (`docs/decisions/0028-inventyo-rename.md`, amending
 - CI (`.github/workflows/ci.yml`) runs migrations, the `app_user` role setup,
   seeds, unit and database tests, build, the performance budget, smoke and
   end-to-end tests against a started server.
-- A Vercel stage deployment exists at `https://inventyo.vercel.app`
-  (decision 0008). Hosted migration state is not tracked here; check it before a
-  hosted demo.
+- The Vercel deployment is served at `https://inventyo.com` (decision 0029,
+  amending 0008); the owner reported the link works. Hosted migration state is
+  not tracked here; check it before a hosted demo.
 - Each feature was verified when it landed by the gates and, where recorded, a
   browser walk. Items that were not verified, or were verified only in tests or
   in one browser, are listed in `docs/known-limitations.md`.

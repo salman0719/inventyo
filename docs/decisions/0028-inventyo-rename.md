@@ -39,7 +39,8 @@ manifest, the package, the demo cookie and the demo email domain now follows it.
   Vercel origin is `https://inventyo.vercel.app`, and the Supabase Auth Site URL
   and redirect allowlist use that origin (the owner made those dashboard changes).
   `APP_URL` in Vercel uses it too. The old `inventoryo.vercel.app` origin is
-  deleted after the new deployment is verified. The local Supabase
+  deleted after the new deployment is verified. (Later moved: `https://inventyo.com`
+  is the hosted origin since 2026-12-29, decision 0029.) The local Supabase
   `project_id` stays `inventory-test`: it only names the local stack.
 - **DR6 — Sandbox not changed.** The untracked `local/brand-inventoryo/` kit still
   carries the `inventoryo` text and its outlined wordmark. It is sandbox material
