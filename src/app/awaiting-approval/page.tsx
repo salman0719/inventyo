@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { isPlatformAdmin } from "@/lib/admin";
 import { getSessionUser } from "@/lib/session";
-import { getSignupRequest } from "@/lib/signup";
+import { ensureSignupRequest, getSignupRequest } from "@/lib/signup";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Awaiting approval — inventyo" };
 
@@ -21,12 +22,39 @@ export const metadata: Metadata = { title: "Awaiting approval — inventyo" };
  * A platform reviewer also has no business — on purpose — but nothing to wait for.
  * They are given the queue instead of an invitation to register, and the admin check
  * is only read when there is no request, so an applicant never pays for it.
+ *
+ * A confirmation link opened in another browser confirms the address but cannot
+ * create a session there, so `/auth/confirm` may never file the request. When a
+ * signed-in account has no request row, file it here from the metadata sign-up
+ * stored on the auth user; accounts that did not come from the form have none and
+ * this is a no-op.
  */
 export default async function AwaitingApprovalPage() {
   const user = await getSessionUser();
   if (!user) redirect("/sign-in");
 
-  const request = await getSignupRequest(user.id);
+  let request = await getSignupRequest(user.id);
+  if (request === null) {
+    try {
+      const supabase = await createSupabaseServerClient();
+      const { data } = await supabase.auth.getUser();
+      const applicant = data.user;
+      if (applicant?.id === user.id) {
+        await ensureSignupRequest(
+          applicant.id,
+          applicant.email ?? user.email ?? "",
+          applicant.user_metadata ?? {},
+        );
+        request = await getSignupRequest(user.id);
+      }
+    } catch (error) {
+      console.error(
+        "awaiting-approval: could not record the signup request",
+        error,
+      );
+    }
+  }
+
   const reviewer = request === null && (await isPlatformAdmin(user.id));
 
   return (

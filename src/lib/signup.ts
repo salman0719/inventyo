@@ -47,16 +47,17 @@ export type RegisterInput = z.infer<typeof registerSchema>;
  * What the form should say when Supabase Auth refuses a sign-up.
  *
  * The three limits that block registration all return 429 and two of them share
- * `over_email_send_rate_limit`, so the code alone is not enough: the built-in
- * mailer allows **two emails an hour for the whole project**, one address can be
- * asked again only after 60 seconds, and an IP gets its own request limit. Telling
- * an applicant to "wait a minute" for the hourly cap is what made a working
- * project look broken — the wait is up to an hour, and the allowance is shared by
- * every environment pointed at the same Supabase project.
+ * `over_email_send_rate_limit`, so the code alone is not enough: one address can
+ * be asked again only after 60 seconds, an IP gets its own request limit, and the
+ * project has an hourly email allowance shared by every environment pointed at the
+ * same Supabase project (30 an hour hosted, decision 0030). Telling an applicant to
+ * "wait a minute" for the hourly cap is what made a working project look broken —
+ * the wait is up to an hour.
  *
- * `email_address_not_authorized` is the other trap: without custom SMTP, Supabase
- * delivers only to the organisation's own team addresses, so a real applicant's
- * address is refused outright rather than rate-limited.
+ * `email_address_not_authorized` was the built-in-mailer trap: before custom SMTP,
+ * Supabase delivered only to the organisation's own team addresses. Mailtrap is the
+ * mail provider now (decision 0030), so a refusal here means the address was
+ * rejected, not that the project is team-only.
  */
 export function registerErrorMessage(
   code: string | undefined,
@@ -66,11 +67,11 @@ export function registerErrorMessage(
     case "over_email_send_rate_limit":
       return /after \d+ seconds/i.test(message)
         ? "That address was just emailed. Open the link, or wait a minute before asking again."
-        : "No email allowance left this hour — the built-in mailer sends two an hour for the whole project. Try again later, or ask us to add the account by hand.";
+        : "No email allowance left this hour. Try again later, or ask us to add the account by hand.";
     case "over_request_rate_limit":
       return "Too many attempts from this network just now. Wait a few minutes and try again.";
     case "email_address_not_authorized":
-      return "Until a mail provider is connected, this project can only email its own team. Ask us to add the account by hand.";
+      return "We could not send email to that address. Check the spelling, or ask us to add the account by hand.";
     case "weak_password":
       return "Choose a stronger password and try again.";
     case "email_address_invalid":

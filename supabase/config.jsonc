@@ -271,24 +271,38 @@
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       "otp_expiry": 3600,
 
-      // Use a production-ready SMTP server
-      // "smtp": {
-      //   "enabled": true,
-      //   "host": "smtp.sendgrid.net",
-      //   "port": 587,
-      //   "user": "apikey",
-      //   "pass": "env(SENDGRID_API_KEY)",
-      //   "admin_email": "admin@email.com",
-      //   "sender_name": "Admin"
-      // },
+      // Hosted Auth email uses Mailtrap SMTP (decision 0030). Those settings stay in
+      // the hosted dashboard so the SMTP password is not committed. Locally the
+      // local_smtp Mailpit mailbox above catches every message instead.
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Branded Auth email templates, the same files pushed to the hosted project
+      // (decision 0030).
+      "template": {
+        "confirmation": {
+          "subject": "Confirm your email address for inventyo",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "invite": {
+          "subject": "You are invited to join inventyo",
+          "content_path": "./supabase/templates/invite.html"
+        },
+        "recovery": {
+          "subject": "Reset your inventyo password",
+          "content_path": "./supabase/templates/recovery.html"
+        },
+        "email_change": {
+          "subject": "Confirm your new email address for inventyo",
+          "content_path": "./supabase/templates/email-change.html"
+        },
+        "magic_link": {
+          "subject": "Your inventyo sign-in link",
+          "content_path": "./supabase/templates/magic-link.html"
+        },
+        "reauthentication": {
+          "subject": "{{ .Token }} is your inventyo verification code",
+          "content_path": "./supabase/templates/reauthentication.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

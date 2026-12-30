@@ -53,5 +53,12 @@
 - A confirmed account that never filed answers sits on the app's "no business" screen
   with nothing for the reviewer to approve; that is honest, and the accounts screen says
   "registration never filed" next to it.
+
+## Amendment: 2026-12-30
+
+Mailtrap custom SMTP (decision 0030) replaces the built-in mailer, so the
+hourly cap and team-only delivery in the context no longer apply. Manual
+confirmation and DR5 (resend not built) still stand.
+
 - An account confirmed this way can still be rejected afterwards like any other; the
   rejection note reaches the wait screen because a request now exists.

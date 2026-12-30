@@ -1,7 +1,7 @@
 # 0019 Invite by link
 
 - **Date:** 2026-12-03
-- **Status:** Accepted, amended by 0020, 0021 and 0023
+- **Status:** Accepted, amended by 0020, 0021, 0023 and 0030
 - **Context:** Decision 0018 deliberately had no invitation flow: people were
   attached only in the platform-admin panel, because the project holds no mail
   provider and the built-in Supabase mailer refuses addresses outside the
@@ -26,8 +26,9 @@ accepted, and bounded: one use, seven days, ten active links per business, revoc
 in the same card, and every mint, revoke and claim writes an activity event with
 `entity_type = 'invite'`. The page also says plainly that the link works once.
 
-The alternative — the system emails the invitee — needs custom SMTP, which is D2 and
-not built. Binding the link to a typed email was considered and left out: it adds a
+The alternative — the system emails the invitee — needed custom SMTP. Mailtrap now
+provides it (decision 0030), but emailed invites are still not built. Binding the
+link to a typed email was considered and left out: it adds a
 mistake the owner can make without adding a control the database can enforce. An
 optional “lock to this address” can be added later without changing the table's
 shape (a nullable `email` column checked in the claim).
@@ -56,9 +57,9 @@ belong to, because the fix is a removal, not a retry.
 
 - The token is the credential, not the address: the owner must send it privately and
   revoke it if it goes astray. The UI says so.
-- The invitee still needs their own confirmation email. Custom SMTP (D2) remains the
-  blocker for a real outside address, and locally the confirmation writes the local
-  auth shim, not hosted GoTrue.
+- The invitee still needs their own confirmation email. Hosted delivery now works
+  through Mailtrap (decision 0030); locally the confirmation writes the local auth
+  shim, not hosted GoTrue.
 - Staff no longer need a business name, so the phantom-registration path stops being used. Decision 0023 finished the removal once this path was proven: `/join/<token>` is the only registration a joiner sees, and `/register` files a business registration alone.
 - `business_invites` has RLS enabled with no policies and no grants; the four
   `private.business_invite_*` functions are the only reads and writes.

@@ -98,8 +98,9 @@ describe("registerErrorMessage", () => {
       "over_email_send_rate_limit",
       "email rate limit exceeded",
     );
-    expect(message).toContain("two an hour");
+    expect(message).toContain("No email allowance left this hour");
     expect(message).not.toContain("wait a minute");
+    expect(message).not.toContain("built-in mailer");
   });
 
   it("separates the 60-second wait on one address from the hourly cap", () => {
@@ -108,14 +109,17 @@ describe("registerErrorMessage", () => {
       "For security purposes, you can only request this after 56 seconds.",
     );
     expect(message).toContain("wait a minute");
-    expect(message).not.toContain("two an hour");
+    expect(message).not.toContain("allowance left");
   });
 
-  it("names the per-network limit and the team-only mailer", () => {
+  it("names the per-network limit and an unsendable address", () => {
     expect(registerErrorMessage("over_request_rate_limit")).toContain(
       "this network",
     );
     expect(registerErrorMessage("email_address_not_authorized")).toContain(
+      "Check the spelling",
+    );
+    expect(registerErrorMessage("email_address_not_authorized")).not.toContain(
       "its own team",
     );
   });

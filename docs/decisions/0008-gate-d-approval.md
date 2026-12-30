@@ -132,3 +132,10 @@ review and demo checks.
 - Still open: Auth redirect allowlist entries, storage policy, and the first
   authenticated request path. A public launch remains a separate approval; the
   stage URL is public by design for review.
+
+## Amendment: Auth email, 2026-12-30
+
+DD6 chose the built-in Supabase email sender. Hosted Auth now sends through
+Mailtrap custom SMTP with six branded templates (decision 0030); confirmation
+stays on and the hosted email rate limit is 30 an hour. Everything else in DD6
+stands.

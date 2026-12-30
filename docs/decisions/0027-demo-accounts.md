@@ -15,6 +15,10 @@ that the built-in mailer cannot deliver. The admin panel already reviews
 registrations and manages accounts, but it had no way to create an account or
 give access without the normal email/password sign-in flow.
 
+**Amended 2026-12-30 (0030):** Mailtrap now delivers Auth email, so the
+built-in-mailer limit named above no longer applies. Demo links remain because
+they skip registration and approval.
+
 The request: an admin creates a demo account with demo data populated; access is
 through a token-based URL instead of sign-in; the token invalidates after one
 day while the account stays; the admin can make a new token URL for the same

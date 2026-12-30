@@ -19,8 +19,9 @@ import type { Invite } from "@/lib/invites";
 /**
  * Invite by link, for the owner.
  *
- * The owner is the courier: the project's built-in mailer cannot reach an address
- * outside the organisation, so the link is shown once, to be copied and sent by hand.
+ * The owner is the courier: the app does not send invite emails (decision 0019,
+ * kept after custom SMTP landed in decision 0030), so the link is shown once, to be
+ * copied and sent by hand.
  * It is a credential for one address — the owner types it, only that account can use
  * the link, it works once, lasts seven days and is revocable here — which is why the
  * list never shows the link again.

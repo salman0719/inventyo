@@ -72,9 +72,9 @@ they typed.
 - Links minted before 0030 have no address and keep the 0019 behaviour until they
   expire or are revoked; nothing was backfilled, because the addresses were never
   known.
-- The mailer limit is unchanged and still decides whether an outside address can
-  prove itself (D2). The lock decides which account may join, not whether the
-  confirmation arrives.
+- The lock decides which account may join, not whether the confirmation arrives.
+  The built-in mailer limit that used to decide that (D2) no longer applies:
+  Mailtrap replaced it (decision 0030).
 
 ## Verification
 

@@ -9,9 +9,9 @@ export const metadata: Metadata = { title: "Sign in — inventyo" };
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; reason?: string }>;
 }) {
-  const { next } = await searchParams;
+  const { next, reason } = await searchParams;
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-panel px-4 py-10">
@@ -26,6 +26,15 @@ export default async function SignInPage({
               title="Sign in"
               description="Use your business account to open its stock and purchasing data."
             />
+            {reason === "link-expired" ? (
+              <p
+                role="alert"
+                className="rounded border border-line bg-warning-soft px-2.5 py-2 text-[12px] text-warning"
+              >
+                That link has expired or was already used. Sign in, or register
+                again for a new link.
+              </p>
+            ) : null}
             <SignInForm next={next} />
           </div>
         </div>

@@ -29,9 +29,10 @@ full receiving, discrepancies, delivery photos and numbered printable receipts
 with letterhead and print options; dashboard, reports with CSV export, activity
 log and settings.
 
+Auth email is sent through Mailtrap with branded templates (decision 0030).
+
 Not built: product image upload, password reset, supplier CSV export, global
-search, SSO and custom SMTP for email. Details and open risks are in
-`docs/known-limitations.md`.
+search and SSO. Details and open risks are in `docs/known-limitations.md`.
 
 A Vercel stage deployment exists at `https://inventyo.com`
 (decisions 0008, 0029). Hosted migration state is not tracked here; check it

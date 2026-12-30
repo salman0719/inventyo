@@ -20,7 +20,8 @@ The app is **inventyo** (`docs/decisions/0028-inventyo-rename.md`, amending
   businesses, demo accounts), three business roles (owner, staff, viewer) with
   money owner-only, team management, single-address invite links with a join
   page, and demo accounts opened by a token link with a chosen expiry or no expiry instead of
-  sign-in (create, replace link, delete account; decisions 0027).
+  sign-in (create, replace link, delete account; decisions 0027). Auth email is
+  delivered through Mailtrap with six branded templates (decision 0030).
 - **Catalogue.** Products and categories, archive and restore, suppliers with
   multiple suppliers and prices per product, product labels, barcode and QR
   scanning, and CSV/XLSX import of products and suppliers with preview and
@@ -47,8 +48,8 @@ The app is **inventyo** (`docs/decisions/0028-inventyo-rename.md`, amending
 - Supplier CSV export and an import/export round-trip.
 - Global search and keyboard shortcuts from the design prototype.
 - Social sign-in and enterprise SSO (deferred in decision 0012).
-- Custom SMTP for Supabase Auth email (open decision D2; see
-  `docs/known-limitations.md`).
+- Emailed team invites (decision 0019; invite links are sent by the owner).
+- Password-reset screens, though the recovery email template is in place.
 
 ## How the plan ran
 
