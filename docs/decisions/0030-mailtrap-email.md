@@ -79,10 +79,20 @@ the default Supabase template.
 - One real signup confirmation was delivered through Mailtrap to a Gmail
   plus-address on 2026-12-30; the owner reported that sign-up worked on the live
   site. That message used the old default template, not these branded ones.
-- Not verified: no new email has been read in an inbox since the branded
-  templates were pushed. Invite, recovery, email change, magic link and
-  reauthentication messages have not been sent in a test. The password-reset UI
-  is still not built.
+- The branded confirmation email was delivered and worked cross-browser on the
+  live site on 2026-12-30 (second test account,
+  `codemen.salman+tplcheck2@gmail.com`). The signup was made on
+  `https://inventyo.com/register`, the email was opened in the owner's own
+  browser from a different browser tab, and the token-hash link confirmed the
+  address and wrote the `signup_requests` row in the same second. The browser
+  landed on `/awaiting-approval` showing "Waiting for approval"; signing in
+  afterwards showed the same page.
+- A later open of the same single-use link was refused and landed on
+  `/sign-in?reason=link-expired`, where the expired-link notice showed. That
+  confirms DR9 is live.
+- Not verified: the layout of the branded emails in Outlook and on phones.
+  Recovery, invite, email change, magic link and reauthentication messages have
+  not been sent in a test. The password-reset UI is still not built.
 
 ## Consequences
 

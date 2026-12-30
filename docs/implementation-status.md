@@ -21,7 +21,9 @@ The app is **inventyo** (`docs/decisions/0028-inventyo-rename.md`, amending
   money owner-only, team management, single-address invite links with a join
   page, and demo accounts opened by a token link with a chosen expiry or no expiry instead of
   sign-in (create, replace link, delete account; decisions 0027). Auth email is
-  delivered through Mailtrap with six branded templates (decision 0030).
+  delivered through Mailtrap with six branded templates (decision 0030). The
+  branded signup confirmation email was walked end to end on the live site on
+  2026-12-30, opened in a browser other than the signup tab.
 - **Catalogue.** Products and categories, archive and restore, suppliers with
   multiple suppliers and prices per product, product labels, barcode and QR
   scanning, and CSV/XLSX import of products and suppliers with preview and
@@ -77,6 +79,13 @@ The app is **inventyo** (`docs/decisions/0028-inventyo-rename.md`, amending
 - Each feature was verified when it landed by the gates and, where recorded, a
   browser walk. Items that were not verified, or were verified only in tests or
   in one browser, are listed in `docs/known-limitations.md`.
+- Live Auth email on `https://inventyo.com` (2026-12-30): the branded signup
+  confirmation email arrived through Mailtrap and its link worked in a different
+  browser from the signup tab. It confirmed the address, wrote the
+  `signup_requests` row and landed on `/awaiting-approval`. A second open of the
+  same link showed the expired-link notice on `/sign-in`. Not tested: recovery,
+  invite, email change, magic link and reauthentication emails, and the layout of
+  the branded emails in Outlook and on phones.
 
 ## Next step
 
