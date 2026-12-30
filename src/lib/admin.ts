@@ -161,7 +161,8 @@ export async function listRegistrations(
 }
 
 /** A date as the panel writes them: "24 Nov 2026", independent of the server's locale. */
-export function formatDay(value: Date): string {
+export function formatDay(value: Date | null): string {
+  if (!value) return "—";
   return value.toLocaleDateString("en-AU", {
     day: "numeric",
     month: "short",

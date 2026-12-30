@@ -243,13 +243,16 @@ describe("creating a demo account", () => {
     const user = await pool.query<{
       email: string | null;
       email_confirmed_at: Date | null;
+      created_at: Date | null;
       encrypted_password: string | null;
     }>(
-      "select email, email_confirmed_at, encrypted_password from auth.users where id = $1",
+      "select email, email_confirmed_at, created_at, encrypted_password from auth.users where id = $1",
       [account.userId],
     );
     expect(user.rows[0]?.email).toBe(account.email);
     expect(user.rows[0]?.email_confirmed_at).not.toBeNull();
+    // The Accounts screen prints created_at; a null would crash it.
+    expect(user.rows[0]?.created_at).not.toBeNull();
     // No password: sign-in is not a way into a demo account.
     expect(user.rows[0]?.encrypted_password ?? "").toBe("");
 
