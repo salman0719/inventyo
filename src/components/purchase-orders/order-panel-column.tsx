@@ -32,6 +32,7 @@ export function OrderPanelColumn() {
         url={`/api/purchase-orders/panel?${query}`}
         label="Loading order details"
         closeHref={closeHref}
+        retryWhen={(data) => data.mode === "detail" && data.detail === null}
       >
         {(data) => {
           if (data.mode === "create" || data.mode === "edit") {

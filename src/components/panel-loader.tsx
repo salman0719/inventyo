@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 
 /**
@@ -28,6 +28,7 @@ export function PanelLoader<T>({
   closeHref,
   fields = 4,
   lead = false,
+  retryWhen,
   children,
 }: {
   /** The endpoint and query for this panel, e.g. `/api/products/panel?mode=…`. */
@@ -39,10 +40,20 @@ export function PanelLoader<T>({
   fields?: number;
   /** Adds one wide bar, for a panel that leads with a single number. */
   lead?: boolean;
+  /**
+   * Payloads that get one automatic re-check before they are shown. Used when a
+   * payload can mean "the row is missing": a single missed lookup once showed
+   * "not in this business" for an order that existed, so ask once more first.
+   */
+  retryWhen?: (data: T) => boolean;
   children: (data: T) => ReactNode;
 }) {
   const [state, setState] = useState<State<T>>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  // The one url per mount that has already used its automatic re-check.
+  const retried = useRef<string | null>(null);
+  const retryRef = useRef(retryWhen);
+  retryRef.current = retryWhen;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -52,7 +63,15 @@ export function PanelLoader<T>({
         if (!response.ok) throw new Error("The panel could not be loaded.");
         return (await response.json()) as T;
       })
-      .then((data) => setState({ status: "ready", data }))
+      .then((data) => {
+        if (retryRef.current?.(data) && retried.current !== url) {
+          retried.current = url;
+          setState({ status: "loading" });
+          setAttempt((value) => value + 1);
+          return;
+        }
+        setState({ status: "ready", data });
+      })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         setState({

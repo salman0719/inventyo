@@ -56,6 +56,7 @@ list current and short, with severity, workaround and whether it blocks a demo.
 | A purchase order keeps its Order, Cancel and Receive actions in the scrolling body (decision 0011) | medium   | Close is pinned; scroll the lines to reach the actions | No           |
 | Safe-area insets and phone sheets were measured in desktop Chromium, not on a real phone           | medium   | Check one phone before a phone demo                    | No           |
 | "Try again" after a database restart may need a reload                                             | low      | Reload the page                                        | No           |
+| The order panel can show "That order is not in this business" for an order that exists (seen once on the live site; not reproduced). It now re-checks once by itself before it shows that notice | low | Close the panel and open the order again | No |
 
 ## Operations and hosting
 

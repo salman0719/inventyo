@@ -46,13 +46,14 @@ function response(body: unknown, ok = true): Response {
   return { ok, json: async () => body } as unknown as Response;
 }
 
-function loader() {
+function loader(extra: Record<string, unknown> = {}) {
   // Built as a value so `children` is a render prop, not a JSX child.
   const props = {
     url: URL,
     label: "Loading product details",
     closeHref: "/products",
     children: (data: Payload) => createElement("p", null, data.name),
+    ...extra,
   };
   return createElement(PanelLoader<Payload>, props);
 }
@@ -112,5 +113,38 @@ describe("the shared panel loader", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(container.textContent).toContain("Cocoa");
+  });
+
+  it("asks once more before it shows a payload that means 'missing'", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(response({ name: "missing" }))
+      .mockResolvedValueOnce(response({ name: "Espresso Beans" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const retryWhen = (data: Payload) => data.name === "missing";
+
+    await act(async () => {
+      root.render(loader({ retryWhen }));
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain("Espresso Beans");
+    expect(container.textContent).not.toContain("missing");
+  });
+
+  it("re-checks only once when the payload still says 'missing'", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(response({ name: "missing" }))
+      .mockResolvedValueOnce(response({ name: "missing" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const retryWhen = (data: Payload) => data.name === "missing";
+
+    await act(async () => {
+      root.render(loader({ retryWhen }));
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain("missing");
   });
 });
