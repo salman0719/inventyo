@@ -105,3 +105,50 @@ describe("category rename", () => {
     expect(input?.value).toBe("Fresh produce");
   });
 });
+
+describe("category delete refusal", () => {
+  const drinks = { id: "category-1", name: "Drinks", productCount: 1 };
+  const temp = { id: "category-2", name: "Temp", productCount: 0 };
+
+  async function renderWith(categories: (typeof drinks)[]) {
+    await act(async () => {
+      root.render(
+        createElement(CategoryManager, { categories, canEdit: true }),
+      );
+    });
+  }
+
+  async function deleteDrinks() {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const button = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Delete Drinks"]',
+    );
+    const form = button?.closest("form");
+    if (!form) throw new Error("No delete form");
+    await act(async () => {
+      form.requestSubmit();
+    });
+  }
+
+  it("shows the refusal, then clears it when the list changes", async () => {
+    mocks.deleteCategoryAction.mockResolvedValue({
+      error: "That category is still used by products. Move them first.",
+    });
+
+    await renderWith([drinks]);
+    await deleteDrinks();
+    await vi.waitFor(() => {
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+        "still used by products",
+      );
+    });
+
+    // Another category is added: the old refusal no longer belongs to the list.
+    await renderWith([drinks, temp]);
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+
+    // The list changes back: the cleared refusal must not return.
+    await renderWith([drinks]);
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+});

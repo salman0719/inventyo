@@ -19,6 +19,20 @@ export function CategoryManager({
   categories: CategoryOption[];
   canEdit: boolean;
 }) {
+  // A count of how many times the list has changed. A row's refusal belongs to
+  // the list it was given against: once another category is added, deleted or
+  // renamed, the old message is no longer about what is on screen. The number
+  // only goes up, so a change back to an earlier list does not bring it back.
+  const signature = categories
+    .map(
+      (category) => `${category.id}:${category.name}:${category.productCount}`,
+    )
+    .join("|");
+  const [revision, setRevision] = useState({ signature, count: 0 });
+  if (revision.signature !== signature) {
+    setRevision({ signature, count: revision.count + 1 });
+  }
+
   return (
     <div className="overflow-hidden rounded border border-line bg-surface">
       {canEdit ? (
@@ -39,6 +53,7 @@ export function CategoryManager({
               key={`${category.id}|${category.name}`}
               category={category}
               canEdit={canEdit}
+              revision={revision.count}
             />
           ))}
         </ul>
@@ -50,9 +65,11 @@ export function CategoryManager({
 function CategoryRow({
   category,
   canEdit,
+  revision,
 }: {
   category: CategoryOption;
   canEdit: boolean;
+  revision: number;
 }) {
   const [editing, setEditing] = useState(false);
   // Held from the row's name each time editing starts, because React resets an
@@ -64,9 +81,12 @@ function CategoryRow({
     FormData
   >(renameCategoryAction, {});
   const [deleteState, deleteAction, deletePending] = useActionState<
-    CategoryDeleteState,
+    CategoryDeleteState & { revision?: number },
     FormData
-  >(deleteCategoryAction, {});
+  >(async (previous, formData) => {
+    const result = await deleteCategoryAction(previous, formData);
+    return { ...result, revision: Number(formData.get("revision")) };
+  }, {});
 
   // A saved rename revalidates the list, so the row remounts on its new name
   // (see the key above) and editing resets without an effect.
@@ -140,6 +160,7 @@ function CategoryRow({
                   }}
                 >
                   <input type="hidden" name="id" value={category.id} />
+                  <input type="hidden" name="revision" value={revision} />
                   <Button
                     type="submit"
                     variant="danger"
@@ -161,7 +182,7 @@ function CategoryRow({
           {renameState.error}
         </p>
       ) : null}
-      {deleteState.error ? (
+      {deleteState.error && deleteState.revision === revision ? (
         <p role="alert" className="text-[12px] text-danger">
           {deleteState.error}
         </p>
