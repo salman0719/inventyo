@@ -113,3 +113,67 @@ describe("invite panel", () => {
     expect(readValue('[name="email"]')).toBe("");
   });
 });
+
+const invite = (id: string, email: string) => ({
+  id,
+  role: "staff" as const,
+  email,
+  createdAt: "2026-12-01T00:00:00.000Z",
+  expiresAt: "2026-12-08T00:00:00.000Z",
+  usedAt: null,
+  isActive: true,
+});
+
+describe("invite refusals after the list changes", () => {
+  async function renderWith(invites: ReturnType<typeof invite>[]) {
+    await act(async () => {
+      root.render(createElement(InvitePanel, { invites }));
+    });
+  }
+
+  it("clears a refused create when the active links change", async () => {
+    mocks.createTeamInvite.mockResolvedValue({
+      error:
+        "That address already belongs to a business, so it cannot be invited.",
+    });
+
+    await renderWith([]);
+    typeInto('[name="email"]', "rae@example.com");
+    await submit();
+    await vi.waitFor(() => {
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+        "already belongs",
+      );
+    });
+
+    await renderWith([invite("i1", "sam@example.com")]);
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("clears a refused revoke when another link changes", async () => {
+    mocks.revokeTeamInvite.mockResolvedValue({
+      error: "That link is no longer active.",
+    });
+
+    await renderWith([invite("i1", "rae@example.com")]);
+    const revoke = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent?.trim() === "Revoke",
+    );
+    const form = revoke?.closest("form");
+    if (!form) throw new Error("No revoke form");
+    await act(async () => {
+      form.requestSubmit();
+    });
+    await vi.waitFor(() => {
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+        "no longer active",
+      );
+    });
+
+    await renderWith([
+      invite("i1", "rae@example.com"),
+      invite("i2", "sam@example.com"),
+    ]);
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+});

@@ -10,6 +10,12 @@ import {
 import type { CategoryOption } from "@/lib/products";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
+import {
+  LIST_REVISION_FIELD,
+  belongsToList,
+  useListRevision,
+  withRevision,
+} from "@/components/use-list-revision";
 import { CategoryForm } from "./category-form";
 
 export function CategoryManager({
@@ -19,19 +25,17 @@ export function CategoryManager({
   categories: CategoryOption[];
   canEdit: boolean;
 }) {
-  // A count of how many times the list has changed. A row's refusal belongs to
-  // the list it was given against: once another category is added, deleted or
-  // renamed, the old message is no longer about what is on screen. The number
-  // only goes up, so a change back to an earlier list does not bring it back.
-  const signature = categories
-    .map(
-      (category) => `${category.id}:${category.name}:${category.productCount}`,
-    )
-    .join("|");
-  const [revision, setRevision] = useState({ signature, count: 0 });
-  if (revision.signature !== signature) {
-    setRevision({ signature, count: revision.count + 1 });
-  }
+  // A row's refusal belongs to the list it was given against: once another
+  // category is added, deleted or renamed, the old message is no longer about
+  // what is on screen.
+  const revision = useListRevision(
+    categories
+      .map(
+        (category) =>
+          `${category.id}:${category.name}:${category.productCount}`,
+      )
+      .join("|"),
+  );
 
   return (
     <div className="overflow-hidden rounded border border-line bg-surface">
@@ -53,7 +57,7 @@ export function CategoryManager({
               key={`${category.id}|${category.name}`}
               category={category}
               canEdit={canEdit}
-              revision={revision.count}
+              revision={revision}
             />
           ))}
         </ul>
@@ -77,15 +81,19 @@ function CategoryRow({
   // to the old name and lose what was typed. Cancel throws the draft away.
   const [name, setName] = useState(category.name);
   const [renameState, renameAction, renamePending] = useActionState<
-    CategoryRenameState,
+    CategoryRenameState & { revision?: number },
     FormData
-  >(renameCategoryAction, {});
+  >(
+    async (previous, formData) =>
+      withRevision(await renameCategoryAction(previous, formData), formData),
+    {},
+  );
   const [deleteState, deleteAction, deletePending] = useActionState<
     CategoryDeleteState & { revision?: number },
     FormData
   >(async (previous, formData) => {
     const result = await deleteCategoryAction(previous, formData);
-    return { ...result, revision: Number(formData.get("revision")) };
+    return withRevision(result, formData);
   }, {});
 
   // A saved rename revalidates the list, so the row remounts on its new name
@@ -100,6 +108,7 @@ function CategoryRow({
             className="flex flex-1 flex-wrap items-center gap-2"
           >
             <input type="hidden" name="id" value={category.id} />
+            <input type="hidden" name={LIST_REVISION_FIELD} value={revision} />
             <label className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="sr-only">Category name</span>
               <Input
@@ -160,7 +169,11 @@ function CategoryRow({
                   }}
                 >
                   <input type="hidden" name="id" value={category.id} />
-                  <input type="hidden" name="revision" value={revision} />
+                  <input
+                    type="hidden"
+                    name={LIST_REVISION_FIELD}
+                    value={revision}
+                  />
                   <Button
                     type="submit"
                     variant="danger"
@@ -177,12 +190,12 @@ function CategoryRow({
         )}
       </div>
 
-      {renameState.error ? (
+      {renameState.error && belongsToList(renameState, revision) ? (
         <p role="alert" className="text-[12px] text-danger">
           {renameState.error}
         </p>
       ) : null}
-      {deleteState.error && deleteState.revision === revision ? (
+      {deleteState.error && belongsToList(deleteState, revision) ? (
         <p role="alert" className="text-[12px] text-danger">
           {deleteState.error}
         </p>

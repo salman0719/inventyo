@@ -19,6 +19,12 @@ import {
   type DemoDataset,
 } from "@/lib/demo-input";
 import type { DemoAccount } from "@/lib/demos";
+import {
+  LIST_REVISION_FIELD,
+  belongsToList,
+  useListRevision,
+  withRevision,
+} from "@/components/use-list-revision";
 
 /**
  * The admin panel's demo account controls.
@@ -29,9 +35,19 @@ import type { DemoAccount } from "@/lib/demos";
  * undo.
  */
 export function DemoAccountsPanel({ accounts }: { accounts: DemoAccount[] }) {
+  // A row's refusal belongs to the list it was given against.
+  const revision = useListRevision(
+    accounts
+      .map(
+        (account) =>
+          `${account.userId}:${account.businessName}:${account.linkActive}:${account.linkExpiresAt}:${account.products}`,
+      )
+      .join("|"),
+  );
+
   return (
     <div className="flex flex-col gap-3">
-      <CreateDemoForm />
+      <CreateDemoForm revision={revision} />
       {accounts.length === 0 ? (
         <Notice title="No demo accounts yet">
           Create one above. You get a link to share; the demo needs no password
@@ -40,7 +56,11 @@ export function DemoAccountsPanel({ accounts }: { accounts: DemoAccount[] }) {
       ) : (
         <ul className="flex flex-col divide-y divide-line rounded border border-line bg-surface">
           {accounts.map((account) => (
-            <DemoAccountRow key={account.userId} account={account} />
+            <DemoAccountRow
+              key={account.userId}
+              account={account}
+              revision={revision}
+            />
           ))}
         </ul>
       )}
@@ -48,10 +68,14 @@ export function DemoAccountsPanel({ accounts }: { accounts: DemoAccount[] }) {
   );
 }
 
-function CreateDemoForm() {
+function CreateDemoForm({ revision }: { revision: number }) {
   const router = useRouter();
-  const [state, action, pending] = useActionState<DemoCreateState, FormData>(
-    createDemoAccountAction,
+  const [state, action, pending] = useActionState<
+    DemoCreateState & { revision?: number },
+    FormData
+  >(
+    async (previous, formData) =>
+      withRevision(await createDemoAccountAction(previous, formData), formData),
     {},
   );
 
@@ -71,6 +95,7 @@ function CreateDemoForm() {
       </div>
 
       <form action={action} className="flex flex-wrap items-start gap-2">
+        <input type="hidden" name={LIST_REVISION_FIELD} value={revision} />
         <label className="flex min-w-[220px] flex-1 flex-col gap-1">
           <span className={labelClass}>Business name</span>
           <Input
@@ -108,7 +133,7 @@ function CreateDemoForm() {
         </FieldAligned>
       </form>
 
-      {state.error ? (
+      {state.error && belongsToList(state, revision) ? (
         <p role="alert" className="text-[11.5px] text-danger">
           {state.error}
         </p>
@@ -124,12 +149,22 @@ function CreateDemoForm() {
   );
 }
 
-function DemoAccountRow({ account }: { account: DemoAccount }) {
+function DemoAccountRow({
+  account,
+  revision,
+}: {
+  account: DemoAccount;
+  revision: number;
+}) {
   const router = useRouter();
   const [tokenState, tokenAction, tokenPending] = useActionState<
-    DemoTokenState,
+    DemoTokenState & { revision?: number },
     FormData
-  >(createDemoTokenAction, {});
+  >(
+    async (previous, formData) =>
+      withRevision(await createDemoTokenAction(previous, formData), formData),
+    {},
+  );
   const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
@@ -171,6 +206,7 @@ function DemoAccountRow({ account }: { account: DemoAccount }) {
       <div className="flex flex-wrap items-start gap-2">
         <form action={tokenAction} className="flex flex-wrap items-start gap-2">
           <input type="hidden" name="accountId" value={account.userId} />
+          <input type="hidden" name={LIST_REVISION_FIELD} value={revision} />
           <ExpiryField />
           <FieldAligned>
             <Button
@@ -196,7 +232,7 @@ function DemoAccountRow({ account }: { account: DemoAccount }) {
         </FieldAligned>
       </div>
 
-      {tokenState.error ? (
+      {tokenState.error && belongsToList(tokenState, revision) ? (
         <p role="alert" className="text-[11.5px] text-danger">
           {tokenState.error}
         </p>

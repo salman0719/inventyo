@@ -15,6 +15,12 @@ import {
   type InviteRole,
 } from "@/lib/invite-input";
 import type { Invite } from "@/lib/invites";
+import {
+  LIST_REVISION_FIELD,
+  belongsToList,
+  useListRevision,
+  withRevision,
+} from "@/components/use-list-revision";
 
 /**
  * Invite by link, for the owner.
@@ -27,8 +33,22 @@ import type { Invite } from "@/lib/invites";
  * list never shows the link again.
  */
 export function InvitePanel({ invites }: { invites: Invite[] }) {
-  const [state, action, pending] = useActionState<InviteActionState, FormData>(
-    createTeamInvite,
+  // Refusals belong to the list they were given against: when the active links
+  // change, the old message is no longer about what is on screen.
+  const revision = useListRevision(
+    invites
+      .map(
+        (invite) =>
+          `${invite.id}:${invite.role}:${invite.email}:${invite.expiresAt}:${invite.isActive}`,
+      )
+      .join("|"),
+  );
+  const [state, action, pending] = useActionState<
+    InviteActionState & { revision?: number },
+    FormData
+  >(
+    async (previous, formData) =>
+      withRevision(await createTeamInvite(previous, formData), formData),
     {},
   );
   const [role, setRole] = useState<InviteRole>("staff");
@@ -55,6 +75,7 @@ export function InvitePanel({ invites }: { invites: Invite[] }) {
       </div>
 
       <form action={action} className="flex flex-wrap items-end gap-2">
+        <input type="hidden" name={LIST_REVISION_FIELD} value={revision} />
         <label className="flex min-w-[220px] flex-1 flex-col gap-1">
           <span className={labelClass}>Their email</span>
           <Input
@@ -97,7 +118,7 @@ export function InvitePanel({ invites }: { invites: Invite[] }) {
         </Button>
       </form>
 
-      {state.error ? (
+      {state.error && belongsToList(state, revision) ? (
         <p role="alert" className="text-[11.5px] text-danger">
           {state.error}
         </p>
@@ -121,7 +142,7 @@ export function InvitePanel({ invites }: { invites: Invite[] }) {
       {active.length > 0 ? (
         <ul className="flex flex-col divide-y divide-line rounded border border-line">
           {active.map((invite) => (
-            <InviteRow key={invite.id} invite={invite} />
+            <InviteRow key={invite.id} invite={invite} revision={revision} />
           ))}
         </ul>
       ) : (
@@ -157,9 +178,13 @@ function CopyButton({ value }: { value: string }) {
   );
 }
 
-function InviteRow({ invite }: { invite: Invite }) {
-  const [state, action, pending] = useActionState<InviteActionState, FormData>(
-    revokeTeamInvite,
+function InviteRow({ invite, revision }: { invite: Invite; revision: number }) {
+  const [state, action, pending] = useActionState<
+    InviteActionState & { revision?: number },
+    FormData
+  >(
+    async (previous, formData) =>
+      withRevision(await revokeTeamInvite(previous, formData), formData),
     {},
   );
 
@@ -179,6 +204,7 @@ function InviteRow({ invite }: { invite: Invite }) {
       </div>
       <form action={action}>
         <input type="hidden" name="inviteId" value={invite.id} />
+        <input type="hidden" name={LIST_REVISION_FIELD} value={revision} />
         <Button
           type="submit"
           size="sm"
@@ -189,7 +215,7 @@ function InviteRow({ invite }: { invite: Invite }) {
           Revoke
         </Button>
       </form>
-      {state.error ? (
+      {state.error && belongsToList(state, revision) ? (
         <p role="alert" className="w-full text-[11.5px] text-danger">
           {state.error}
         </p>

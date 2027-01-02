@@ -10,6 +10,12 @@ import {
 import type { ProductSupplierLink, SupplierOption } from "@/lib/products";
 import { Button } from "@/components/ui/button";
 import { Input, Select, labelClass } from "@/components/ui/field";
+import {
+  LIST_REVISION_FIELD,
+  belongsToList,
+  useListRevision,
+  withRevision,
+} from "@/components/use-list-revision";
 
 function leadTimeLabel(days: number | null): string {
   if (days === null) return "no lead time";
@@ -34,10 +40,24 @@ export function ProductSuppliers({
   suppliers: SupplierOption[];
   canEdit: boolean;
 }) {
+  // Refusals belong to the links they were given against: when the link list
+  // changes, the old message is no longer about what is on screen.
+  const revision = useListRevision(
+    links
+      .map(
+        (link) =>
+          `${link.id}:${link.isDefault}:${link.supplierName}:${link.supplierSku}:${link.leadTimeDays}:${link.effectiveLeadTimeDays}`,
+      )
+      .join("|"),
+  );
   const [addState, addAction, adding] = useActionState<
-    SupplierLinkFormState,
+    SupplierLinkFormState & { revision?: number },
     FormData
-  >(addSupplierLink, {});
+  >(
+    async (previous, formData) =>
+      withRevision(await addSupplierLink(previous, formData), formData),
+    {},
+  );
   // Held in state because React resets an uncontrolled form after every action: a
   // refused link — a supplier already linked, a code another product uses — would
   // otherwise clear the supplier, its code and the lead time. A saved link redirects,
@@ -100,8 +120,16 @@ export function ProductSuppliers({
               )}
               {canEdit && !link.isDefault ? (
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  <DefaultLinkForm productId={productId} linkId={link.id} />
-                  <RemoveLinkForm productId={productId} linkId={link.id} />
+                  <DefaultLinkForm
+                    productId={productId}
+                    linkId={link.id}
+                    revision={revision}
+                  />
+                  <RemoveLinkForm
+                    productId={productId}
+                    linkId={link.id}
+                    revision={revision}
+                  />
                 </div>
               ) : null}
             </li>
@@ -116,6 +144,7 @@ export function ProductSuppliers({
           className="mt-2 flex flex-col gap-1.5"
         >
           <input type="hidden" name="productId" value={productId} />
+          <input type="hidden" name={LIST_REVISION_FIELD} value={revision} />
           <span className={labelClass}>Add another supplier</span>
           {available.length === 0 ? (
             <p className="text-[11.5px] text-ink-faint">
@@ -172,7 +201,7 @@ export function ProductSuppliers({
               </div>
             </>
           )}
-          {addState?.error ? (
+          {addState?.error && belongsToList(addState, revision) ? (
             <p role="alert" className="text-[11.5px] text-danger">
               {addState.error}
             </p>
@@ -186,22 +215,29 @@ export function ProductSuppliers({
 function DefaultLinkForm({
   productId,
   linkId,
+  revision,
 }: {
   productId: string;
   linkId: string;
+  revision: number;
 }) {
   const [state, action, pending] = useActionState<
-    SupplierLinkFormState,
+    SupplierLinkFormState & { revision?: number },
     FormData
-  >(makeDefaultSupplier, {});
+  >(
+    async (previous, formData) =>
+      withRevision(await makeDefaultSupplier(previous, formData), formData),
+    {},
+  );
   return (
     <form action={action} className="flex items-center gap-1.5">
       <input type="hidden" name="productId" value={productId} />
       <input type="hidden" name="linkId" value={linkId} />
+      <input type="hidden" name={LIST_REVISION_FIELD} value={revision} />
       <Button type="submit" size="sm" pending={pending} pendingLabel="Saving…">
         Make default
       </Button>
-      {state?.error ? (
+      {state?.error && belongsToList(state, revision) ? (
         <span role="alert" className="text-[11px] text-danger">
           {state.error}
         </span>
@@ -213,18 +249,25 @@ function DefaultLinkForm({
 function RemoveLinkForm({
   productId,
   linkId,
+  revision,
 }: {
   productId: string;
   linkId: string;
+  revision: number;
 }) {
   const [state, action, pending] = useActionState<
-    SupplierLinkFormState,
+    SupplierLinkFormState & { revision?: number },
     FormData
-  >(removeSupplierLink, {});
+  >(
+    async (previous, formData) =>
+      withRevision(await removeSupplierLink(previous, formData), formData),
+    {},
+  );
   return (
     <form action={action} className="flex items-center gap-1.5">
       <input type="hidden" name="productId" value={productId} />
       <input type="hidden" name="linkId" value={linkId} />
+      <input type="hidden" name={LIST_REVISION_FIELD} value={revision} />
       <Button
         type="submit"
         size="sm"
@@ -234,7 +277,7 @@ function RemoveLinkForm({
       >
         Remove
       </Button>
-      {state?.error ? (
+      {state?.error && belongsToList(state, revision) ? (
         <span role="alert" className="text-[11px] text-danger">
           {state.error}
         </span>

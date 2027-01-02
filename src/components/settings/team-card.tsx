@@ -16,6 +16,12 @@ import {
 } from "@/lib/member-input";
 import type { Invite } from "@/lib/invites";
 import type { Member } from "@/lib/members";
+import {
+  LIST_REVISION_FIELD,
+  belongsToList,
+  useListRevision,
+  withRevision,
+} from "@/components/use-list-revision";
 import { InvitePanel } from "./invite-panel";
 
 /**
@@ -36,6 +42,15 @@ export function TeamCard({
   invites: Invite[];
 }) {
   const ownerCount = members.filter((member) => member.role === "owner").length;
+  // A row's refusal belongs to the roster it was given against.
+  const revision = useListRevision(
+    members
+      .map(
+        (member) =>
+          `${member.userId}:${member.role}:${member.name}:${member.email}`,
+      )
+      .join("|"),
+  );
 
   return (
     <section
@@ -60,6 +75,7 @@ export function TeamCard({
             member={member}
             canManage={canManage}
             lastOwner={member.role === "owner" && ownerCount === 1}
+            revision={revision}
           />
         ))}
       </ul>
@@ -79,19 +95,29 @@ function MemberRow({
   member,
   canManage,
   lastOwner,
+  revision,
 }: {
   member: Member;
   canManage: boolean;
   lastOwner: boolean;
+  revision: number;
 }) {
   const [roleState, roleAction, rolePending] = useActionState<
-    MemberActionState,
+    MemberActionState & { revision?: number },
     FormData
-  >(saveMemberRole, {});
+  >(
+    async (previous, formData) =>
+      withRevision(await saveMemberRole(previous, formData), formData),
+    {},
+  );
   const [removeState, removeAction, removePending] = useActionState<
-    MemberActionState,
+    MemberActionState & { revision?: number },
     FormData
-  >(removeTeamMember, {});
+  >(
+    async (previous, formData) =>
+      withRevision(await removeTeamMember(previous, formData), formData),
+    {},
+  );
   const [role, setRole] = useState<MemberRole>(member.role);
 
   function confirmRemove(event: FormEvent<HTMLFormElement>) {
@@ -122,6 +148,7 @@ function MemberRow({
         <div className="flex items-center gap-2">
           <form action={roleAction} className="flex items-center gap-2">
             <input type="hidden" name="userId" value={member.userId} />
+            <input type="hidden" name={LIST_REVISION_FIELD} value={revision} />
             <Select
               name="role"
               size="sm"
@@ -151,6 +178,7 @@ function MemberRow({
 
           <form action={removeAction} onSubmit={confirmRemove}>
             <input type="hidden" name="userId" value={member.userId} />
+            <input type="hidden" name={LIST_REVISION_FIELD} value={revision} />
             <Button
               type="submit"
               size="sm"
@@ -179,7 +207,7 @@ function MemberRow({
         </p>
       ) : null}
 
-      {roleState.error ? (
+      {roleState.error && belongsToList(roleState, revision) ? (
         <p role="alert" className="w-full text-[11.5px] text-danger">
           {roleState.error}
         </p>
@@ -189,7 +217,7 @@ function MemberRow({
           Role saved.
         </p>
       ) : null}
-      {removeState.error ? (
+      {removeState.error && belongsToList(removeState, revision) ? (
         <p role="alert" className="w-full text-[11.5px] text-danger">
           {removeState.error}
         </p>

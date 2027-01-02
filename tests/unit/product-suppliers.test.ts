@@ -119,3 +119,89 @@ describe("product supplier links after a refused add", () => {
     expect(readValue('[name="leadTimeDays"]')).toBe("3");
   });
 });
+
+describe("product supplier refusals after the links change", () => {
+  const suppliers = [
+    { id: "supplier-1", name: "Fresh Co" },
+    { id: "supplier-2", name: "Metro Co" },
+  ];
+  const link = (id: string, name: string, isDefault: boolean) => ({
+    id,
+    supplierId: id === "link-1" ? "supplier-1" : "supplier-2",
+    supplierName: name,
+    supplierSku: "FR-118",
+    isDefault,
+    leadTimeDays: null,
+    effectiveLeadTimeDays: 3,
+  });
+
+  async function renderWith(links: ReturnType<typeof link>[]) {
+    await act(async () => {
+      root.render(
+        createElement(ProductSuppliers, {
+          productId: "product-1",
+          links,
+          suppliers,
+          canEdit: true,
+        }),
+      );
+    });
+  }
+
+  it("clears a refused default when the links change", async () => {
+    mocks.makeDefaultSupplier.mockResolvedValue({
+      error: "That link is no longer on this product.",
+    });
+
+    await renderWith([
+      link("link-1", "Fresh Co", false),
+      link("link-2", "Metro Co", true),
+    ]);
+    const button = container.querySelector<HTMLButtonElement>(
+      'form button[type="submit"]',
+    );
+    const form = button?.closest("form");
+    if (!form) throw new Error("No make-default form");
+    await act(async () => {
+      form.requestSubmit();
+    });
+    await vi.waitFor(() => {
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+        "no longer on this product",
+      );
+    });
+
+    await renderWith([
+      link("link-1", "Fresh Co", true),
+      link("link-2", "Metro Co", false),
+    ]);
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("clears a refused add when the links change", async () => {
+    mocks.addSupplierLink.mockResolvedValue({
+      error: "That supplier is already linked to this product.",
+    });
+
+    await renderWith([link("link-2", "Metro Co", true)]);
+    const addForm = container
+      .querySelector('select[name="supplierId"]')
+      ?.closest("form");
+    if (!addForm) throw new Error("No add form");
+    choose('select[name="supplierId"]', "supplier-1");
+    await act(async () => {
+      addForm.requestSubmit();
+    });
+    await vi.waitFor(() => {
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+        "already linked",
+      );
+    });
+
+    await renderWith([
+      link("link-2", "Metro Co", false),
+      link("link-3", "Metro Co", true),
+    ]);
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+});

@@ -152,3 +152,53 @@ describe("category delete refusal", () => {
     expect(container.querySelector('[role="alert"]')).toBeNull();
   });
 });
+
+describe("category rename refusal", () => {
+  const produce = { id: "category-1", name: "Produce", productCount: 0 };
+  const temp = { id: "category-2", name: "Temp", productCount: 0 };
+
+  it("clears the refusal when the list changes", async () => {
+    mocks.renameCategoryAction.mockResolvedValue({
+      error: "That category already exists.",
+    });
+
+    await act(async () => {
+      root.render(
+        createElement(CategoryManager, {
+          categories: [produce],
+          canEdit: true,
+        }),
+      );
+    });
+
+    const rename = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Rename Produce"]',
+    );
+    if (!rename) throw new Error("No rename button");
+    act(() => rename.click());
+    typeInto('input[aria-label="Rename Produce"]', "Drinks");
+    const form = container
+      .querySelector('input[aria-label="Rename Produce"]')
+      ?.closest("form");
+    if (!form) throw new Error("No rename form");
+    await act(async () => {
+      form.requestSubmit();
+    });
+    await vi.waitFor(() => {
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+        "already exists",
+      );
+    });
+
+    // Another category is added: the old refusal no longer belongs to the list.
+    await act(async () => {
+      root.render(
+        createElement(CategoryManager, {
+          categories: [produce, temp],
+          canEdit: true,
+        }),
+      );
+    });
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+});
