@@ -52,8 +52,6 @@ export function PanelLoader<T>({
   const [attempt, setAttempt] = useState(0);
   // The one url per mount that has already used its automatic re-check.
   const retried = useRef<string | null>(null);
-  const retryRef = useRef(retryWhen);
-  retryRef.current = retryWhen;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -64,7 +62,7 @@ export function PanelLoader<T>({
         return (await response.json()) as T;
       })
       .then((data) => {
-        if (retryRef.current?.(data) && retried.current !== url) {
+        if (retryWhen?.(data) && retried.current !== url) {
           retried.current = url;
           setState({ status: "loading" });
           setAttempt((value) => value + 1);
@@ -84,7 +82,8 @@ export function PanelLoader<T>({
       });
 
     return () => controller.abort();
-  }, [url, attempt]);
+    // `retryWhen` is expected to be stable (module level); a new one re-asks.
+  }, [url, attempt, retryWhen]);
 
   if (state.status === "loading") {
     return <PanelSkeleton label={label} fields={fields} lead={lead} />;

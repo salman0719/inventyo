@@ -9,6 +9,11 @@ import { DetailPanel } from "../detail-panel";
 import { PurchaseOrderForm } from "./purchase-order-form";
 import { PurchaseOrderPanel } from "./purchase-order-panel";
 
+/** A detail payload with no order: ask once more before calling the order missing. */
+function orderMissing(data: OrderPanelPayload): boolean {
+  return data.mode === "detail" && data.detail === null;
+}
+
 /**
  * The order panel's column, on the shared loader: draft editor or received/ordered
  * detail, fetched on its own so a row click never re-renders the list.
@@ -32,7 +37,7 @@ export function OrderPanelColumn() {
         url={`/api/purchase-orders/panel?${query}`}
         label="Loading order details"
         closeHref={closeHref}
-        retryWhen={(data) => data.mode === "detail" && data.detail === null}
+        retryWhen={orderMissing}
       >
         {(data) => {
           if (data.mode === "create" || data.mode === "edit") {
