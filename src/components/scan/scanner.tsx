@@ -7,6 +7,7 @@ import type { ScanProduct } from "@/lib/scan";
 import { manualScanHref } from "@/lib/scan-code";
 import {
   assessScanDevice,
+  scanBrowserNote,
   scannerSupport,
   type ScanDecoder,
   type ScanDeviceProfile,
@@ -388,8 +389,7 @@ export function Scanner({
           <p className="text-[12px] font-medium">Best on Chrome for Android</p>
           <p className="mt-0.5 text-[11px] leading-relaxed text-ink-muted">
             For the fastest, most reliable camera scanning, use Chrome on an
-            Android phone. This browser is {device.browserLabel}; scanning can
-            work here, but performance and reliability vary.
+            Android phone. {scanBrowserNote(device.browserLabel)}
           </p>
         </div>
       ) : null}

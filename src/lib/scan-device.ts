@@ -127,6 +127,16 @@ function browserLabel(userAgent: string, chromeAndroid: boolean): string {
 }
 
 /**
+ * The advisory sentence under "Best on Chrome for Android". A desktop browser
+ * has no name in the label, so "This browser is this browser" is avoided.
+ */
+export function scanBrowserNote(label: string): string {
+  const browser = label.trim();
+  const named = browser === "" || browser === "this browser" ? null : browser;
+  return `This browser is ${named ?? "not Chrome on Android"}; scanning can work here, but performance and reliability vary.`;
+}
+
+/**
  * Deliberately conservative: only call a device low-powered when it reports at
  * most 2 GB of memory or at most 2 CPU threads. Browsers that hide both stay
  * "unknown" rather than being labelled from a user-agent guess.

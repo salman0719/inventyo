@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { assessScanDevice, scannerSupport } from "../../src/lib/scan-device";
+import {
+  assessScanDevice,
+  scanBrowserNote,
+  scannerSupport,
+} from "../../src/lib/scan-device";
 
 const chromeAndroid =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36";
@@ -100,6 +104,21 @@ describe("scan device profile", () => {
       "this browser",
     );
     expect(assessScanDevice({ userAgent: iphone }).browserLabel).toBe("Safari");
+  });
+
+  it("names the browser in the advisory and avoids repeating the fallback", () => {
+    expect(scanBrowserNote("Safari")).toBe(
+      "This browser is Safari; scanning can work here, but performance and reliability vary.",
+    );
+    expect(scanBrowserNote("this browser")).toBe(
+      "This browser is not Chrome on Android; scanning can work here, but performance and reliability vary.",
+    );
+    expect(scanBrowserNote("this browser")).not.toMatch(
+      /this browser is this browser/i,
+    );
+    expect(scanBrowserNote("")).toBe(
+      "This browser is not Chrome on Android; scanning can work here, but performance and reliability vary.",
+    );
   });
 
   it("flags low memory or very few CPU threads", () => {
