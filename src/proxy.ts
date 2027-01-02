@@ -4,6 +4,7 @@ import { APP_SECURITY_HEADERS } from "./lib/app-headers";
 import { getDemoSession } from "./lib/demo-access";
 import { DEMO_COOKIE } from "./lib/demo-input";
 import { timed } from "./lib/nav-timing";
+import { AUTH_COOKIE_OPTIONS } from "./lib/supabase/cookie-options";
 import {
   encodeVerifiedEmail,
   VERIFIED_USER_EMAIL_HEADER,
@@ -68,6 +69,7 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
     {
+      cookieOptions: AUTH_COOKIE_OPTIONS,
       cookies: {
         getAll() {
           return request.cookies.getAll();

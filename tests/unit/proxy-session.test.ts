@@ -19,15 +19,21 @@ const mocks = vi.hoisted(() => ({
   requestCookieSet: vi.fn(),
   cookiesAdapter: undefined as
     { setAll?: (cookies: unknown[]) => void } | undefined,
+  clientOptions: undefined as
+    { cookieOptions?: Record<string, unknown> } | undefined,
 }));
 
 vi.mock("@supabase/ssr", () => ({
   createServerClient: (
     _url: string,
     _key: string,
-    options: { cookies: { setAll?: (cookies: unknown[]) => void } },
+    options: {
+      cookies: { setAll?: (cookies: unknown[]) => void };
+      cookieOptions?: Record<string, unknown>;
+    },
   ) => {
     mocks.cookiesAdapter = options.cookies;
+    mocks.clientOptions = options;
     return { auth: { getClaims: mocks.getClaims, getUser: mocks.getUser } };
   },
 }));
@@ -88,6 +94,7 @@ beforeEach(() => {
   }
   mocks.getDemoSession.mockResolvedValue({ status: "invalid" });
   mocks.cookiesAdapter = undefined;
+  mocks.clientOptions = undefined;
   mocks.next.mockImplementation(() => ({
     kind: "next",
     headers: new Headers(),
@@ -455,5 +462,23 @@ describe("the verified identity handed to the render path", () => {
       path: "/",
       maxAge: 0,
     });
+  });
+
+  it("writes refreshed session cookies HttpOnly, SameSite=Lax and Secure in production", async () => {
+    // The app has no browser-side Supabase client, so the session cookie is
+    // server-only and must stay out of reach of page scripts. Secure follows the
+    // build: production runs over HTTPS, local development over HTTP.
+    mocks.getClaims.mockResolvedValue({ data: null, error: null });
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
+
+    await proxy(requestFor("/sign-in"));
+
+    expect(mocks.clientOptions?.cookieOptions).toEqual({
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+    });
+    expect(mocks.clientOptions?.cookieOptions?.httpOnly).toBe(true);
   });
 });

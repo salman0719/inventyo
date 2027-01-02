@@ -76,6 +76,19 @@ and every tenant query still takes its user id from that verified session, never
 from the client. Do not add an independent second verification inside pages. A new
 route that must bypass the proxy needs its own check.
 
+### Session cookie flags
+
+The Supabase session cookie (`sb-…-auth-token`) is written by both Supabase
+clients — `src/lib/supabase/server.ts` on sign-in and email confirmation, and
+`src/proxy.ts` on a refresh — with the shared `AUTH_COOKIE_OPTIONS`
+(`src/lib/supabase/cookie-options.ts`): `httpOnly: true`, `sameSite: "lax"`,
+`path: "/"`, and `secure: true` when `NODE_ENV` is `production`. The app has no
+browser-side Supabase client, so the cookie is only read on the server and stays
+out of reach of page scripts (Supabase's own default is `httpOnly: false`).
+`Secure` is production-only because local development runs over HTTP; hosted runs
+over HTTPS and never sends the session over plain HTTP. Do not relax these flags
+on one client alone: a refresh writes the cookie again.
+
 ## Storage
 
 Use Supabase Storage rather than introducing UploadThing at this stage.

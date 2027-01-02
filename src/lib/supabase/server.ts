@@ -1,18 +1,20 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { AUTH_COOKIE_OPTIONS } from "./cookie-options";
 import { supabasePublishableKey, supabaseUrl } from "./env";
 
 /**
  * Supabase client for Server Components, Server Actions and Route Handlers.
  *
  * The cookie adapter is the whole point: Supabase Auth stores the session in
- * httpOnly cookies, and `getUser()` verifies the token with Supabase rather than
- * trusting anything the client sends.
+ * HttpOnly cookies (`AUTH_COOKIE_OPTIONS`), and `getUser()` verifies the token
+ * with Supabase rather than trusting anything the client sends.
  */
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
 
   return createServerClient(supabaseUrl(), supabasePublishableKey(), {
+    cookieOptions: AUTH_COOKIE_OPTIONS,
     cookies: {
       getAll() {
         return cookieStore.getAll();
