@@ -40,3 +40,19 @@ has now bought `inventyo.com` and connected it to the Vercel project.
   stale and must use `https://inventyo.com`.
 - A public launch is still a separate approval under decision 0008.
 - The hosted-origin notes in `0008-gate-d-approval.md` are updated to match.
+
+## Amendment: `www` address not connected, 2027-01-01
+
+- **Finding.** On 2026-12-31 and again on 2027-01-01, `https://www.inventyo.com/`
+  returned `302 → https://inventyo-com.l.ink` from `openresty`, not a redirect to
+  `https://inventyo.com`. The owner confirmed there is no separate `www` record; a
+  wildcard `*.inventyo.com` CNAME points to `uixie.porkbun.com` (Porkbun parking),
+  so `www` (and every other subdomain) never points at Vercel. On 2027-01-01 a random
+  subdomain, `random-test-xyz.inventyo.com`, also resolved to `uixie.porkbun.com`
+  with the same `302`.
+  The apex is correct: Vercel IP `216.198.79.1`, Let’s Encrypt certificate valid
+  2026-12-29 to 2027-03-29, `http://inventyo.com/` returns 308 to HTTPS.
+- **Required record.** `www` CNAME to `cname.vercel-dns.com` (or the value Vercel
+  shows), and `www.inventyo.com` listed in the Vercel project as a redirect
+  (308) to `inventyo.com`. The owner applies this in Porkbun and Vercel.
+- **Status.** Open until the owner changes DNS and the recheck passes.
