@@ -139,3 +139,17 @@ DD6 chose the built-in Supabase email sender. Hosted Auth now sends through
 Mailtrap custom SMTP with six branded templates (decision 0030); confirmation
 stays on and the hosted email rate limit is 30 an hour. Everything else in DD6
 stands.
+
+## Amendment: `product-images` bucket deleted, 2027-01-01
+
+DD7 authorised a private `product-images` bucket. No built feature ever used it:
+product image upload (`products.image_path`) is not built, and the bucket had no
+migration in `db/migrations`, no code reference and no storage policy. All app
+storage today is in the private `attachments` bucket (purchase order and delivery
+photos, business letterhead logo; migrations 0042–0044).
+
+The owner decided to delete the unused bucket instead of building product
+images. The `product-images` bucket (0 objects) was deleted from the hosted
+project on 2027-01-01. Hosted storage now holds only `attachments`. Product image
+upload stays not built; picking it up later needs a new decision and a migration
+that creates the bucket and its policy.
