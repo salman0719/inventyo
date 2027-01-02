@@ -69,7 +69,7 @@ describe("category form", () => {
     });
 
     await act(async () => {
-      root.render(createElement(CategoryForm));
+      root.render(createElement(CategoryForm, { revision: 0 }));
     });
 
     typeInto('[name="name"]', "Packaging");
@@ -88,7 +88,7 @@ describe("category form", () => {
     mocks.addCategory.mockResolvedValue({ ok: true });
 
     await act(async () => {
-      root.render(createElement(CategoryForm));
+      root.render(createElement(CategoryForm, { revision: 0 }));
     });
 
     typeInto('[name="name"]', "Packaging");
@@ -101,5 +101,60 @@ describe("category form", () => {
     });
 
     expect(readValue('[name="name"]')).toBe("");
+  });
+
+  it("keeps the notice on the new list, then hides it on the next change", async () => {
+    mocks.addCategory.mockResolvedValue({ ok: true });
+
+    await act(async () => {
+      root.render(createElement(CategoryForm, { revision: 0 }));
+    });
+
+    typeInto('[name="name"]', "Packaging");
+
+    await submit();
+    await vi.waitFor(() => {
+      expect(container.querySelector('[role="status"]')?.textContent).toContain(
+        "Category added",
+      );
+    });
+
+    // The revalidated list arrives (revision 1): the notice is still about it.
+    await act(async () => {
+      root.render(createElement(CategoryForm, { revision: 1 }));
+    });
+    expect(container.querySelector('[role="status"]')?.textContent).toContain(
+      "Category added",
+    );
+
+    // The list changes again (another add or delete): the notice is stale.
+    await act(async () => {
+      root.render(createElement(CategoryForm, { revision: 2 }));
+    });
+    expect(container.querySelector('[role="status"]')).toBeNull();
+  });
+
+  it("hides a refused add when the list changes", async () => {
+    mocks.addCategory.mockResolvedValue({
+      error: "That category already exists.",
+    });
+
+    await act(async () => {
+      root.render(createElement(CategoryForm, { revision: 0 }));
+    });
+
+    typeInto('[name="name"]', "Packaging");
+
+    await submit();
+    await vi.waitFor(() => {
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+        "already exists",
+      );
+    });
+
+    await act(async () => {
+      root.render(createElement(CategoryForm, { revision: 1 }));
+    });
+    expect(container.querySelector('[role="alert"]')).toBeNull();
   });
 });

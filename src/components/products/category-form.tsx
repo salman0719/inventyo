@@ -7,12 +7,21 @@ import {
 } from "@/app/(app)/products/actions";
 import { Button } from "@/components/ui/button";
 import { Input, labelClass } from "@/components/ui/field";
+import {
+  LIST_REVISION_FIELD,
+  belongsToList,
+  withRevision,
+} from "@/components/use-list-revision";
 
-export function CategoryForm() {
+export function CategoryForm({ revision }: { revision: number }) {
   const [state, formAction, pending] = useActionState<
-    CategoryFormState,
+    CategoryFormState & { revision?: number },
     FormData
-  >(addCategory, {});
+  >(
+    async (previous, formData) =>
+      withRevision(await addCategory(previous, formData), formData),
+    {},
+  );
   // Held in state because React resets an uncontrolled form after every action: a
   // refused name — a category that already exists — would otherwise vanish. The draft
   // records which result it was typed under, so the box reads empty again as soon as
@@ -23,8 +32,19 @@ export function CategoryForm() {
   });
   const name = state.ok && draft.result !== state ? "" : draft.text;
 
+  // The notice belongs to the list the add produced, so it shows until the list
+  // changes again. The result carries the revision the form was submitted on:
+  // a refusal is about that list, while a successful add is about the next one
+  // (the list with the new category in it). Accepting both revisions means the
+  // notice shows whichever order the result and the new list arrive in.
+  const submittedAt = state.revision ?? -1;
+  const current = state.ok
+    ? revision <= submittedAt + 1
+    : belongsToList(state, revision);
+
   return (
     <form action={formAction} className="flex flex-wrap items-start gap-2">
+      <input type="hidden" name={LIST_REVISION_FIELD} value={revision} />
       <label className="flex flex-col gap-1">
         <span className={labelClass}>New category</span>
         <Input
@@ -49,12 +69,12 @@ export function CategoryForm() {
         Add
       </Button>
 
-      {state.error ? (
+      {state.error && current ? (
         <p role="alert" className="w-full text-[12px] text-danger">
           {state.error}
         </p>
       ) : null}
-      {state.ok ? (
+      {state.ok && current ? (
         <p role="status" className="w-full text-[12px] text-success">
           Category added.
         </p>

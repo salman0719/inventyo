@@ -41,7 +41,7 @@ export function CategoryManager({
     <div className="overflow-hidden rounded border border-line bg-surface">
       {canEdit ? (
         <div className="border-b border-line px-3 py-2.5">
-          <CategoryForm />
+          <CategoryForm revision={revision} />
         </div>
       ) : null}
 
